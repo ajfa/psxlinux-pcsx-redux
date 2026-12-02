@@ -1,0 +1,59 @@
+diff --git a/linux/drivers/char/serial_psx.c b/linux/drivers/char/serial_psx.c
+index a807d42..8947d7b 100644
+--- a/linux/drivers/char/serial_psx.c
++++ b/linux/drivers/char/serial_psx.c
+@@ -61,11 +61,43 @@ static int psxs_write_room(struct tty_struct *tty)
+ 	return putp >= getp ? (sizeof(wbuf) - (long) putp + (long) getp) : ((long) getp - (long) putp - 1);
+ }
+ 
++static struct timer_list psxs_poll_timer;
++
++/* Read only while STAT says a byte is waiting: reading DATA on an empty FIFO
++   returns the previous byte again on PCSX-Redux. */
++static void psxs_drain(void)
++{
++	unsigned long flags;
++	int n = 0;
++	unsigned char b;
++	save_flags(flags);
++	cli();
++	while (psxs_tty && n < 64 && (inw(SIO_STAT_REG) & SIO_RFR)) {
++		b = inb(SIO_DATA_REG);
++		tty_insert_flip_char(psxs_tty, b, 0);
++		n++;
++	}
++	restore_flags(flags);
++	if (n)
++		tty_flip_buffer_push(psxs_tty);
++}
++
++/* PCSX-Redux rarely raises the receive IRQ in raw TCP mode: poll every tick. */
++static void psxs_poll(unsigned long x)
++{
++	psxs_drain();
++	mod_timer(&psxs_poll_timer, jiffies + 1);
++}
++
+ static void psxs_rx_int(int irq, void *dev_id, struct pt_regs *regs)
+ {int  flag;int i;
+  int ch;
+  long x;
+ 
++	psxs_drain();
++	outw((inw(SIO_CTRL_REG)|SIO_ACKIRQ|SIO_RXIRQ),SIO_CTRL_REG);
++	return;
++
+ 	if (!psxs_tty) {
+ 		return;
+ 	}
+@@ -341,6 +373,10 @@ static int __init psxs_init(void)
+ 	for(x=0;x<15000;x++);
+ 	
+ 		
++	init_timer(&psxs_poll_timer);
++	psxs_poll_timer.function = psxs_poll;
++	psxs_poll_timer.expires = jiffies + HZ;
++	add_timer(&psxs_poll_timer);
+ 	if (request_irq(SIO, psxs_rx_int, /*SA_INTERRUPT*/0, "serial", NULL))
+ 		panic("Couldn't get irq for PSX serial port");
+ 

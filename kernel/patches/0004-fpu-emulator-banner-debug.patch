@@ -1,0 +1,13 @@
+diff --git a/linux/arch/mipsnommu/math-emu/kernel_linkage.c b/linux/arch/mipsnommu/math-emu/kernel_linkage.c
+index c73c42c..194df8c 100644
+--- a/linux/arch/mipsnommu/math-emu/kernel_linkage.c
++++ b/linux/arch/mipsnommu/math-emu/kernel_linkage.c
+@@ -45,7 +45,7 @@ void fpu_emulator_init_fpu(void)
+  
+ 	if (first) {
+ 		first = 0;
+-		printk("Algorithmics/MIPS FPU Emulator v1.4\n");
++		printk(KERN_DEBUG "Algorithmics/MIPS FPU Emulator v1.4\n");
+ 	}
+ 
+ 	current->thread.fpu.soft.sr = 0;

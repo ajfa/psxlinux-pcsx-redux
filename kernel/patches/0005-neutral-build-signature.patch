@@ -1,0 +1,21 @@
+diff --git a/linux/Makefile b/linux/Makefile
+index f1ec306..53e4b3f 100644
+--- a/linux/Makefile
++++ b/linux/Makefile
+@@ -320,12 +320,12 @@ include/linux/compile.h: $(CONFIGURATION) include/linux/version.h newversion
+ 	@if [ -f .name ]; then  echo -n \-`cat .name` >> .ver; fi
+ 	@echo ' '`date`'"' >> .ver
+ 	@echo \#define LINUX_COMPILE_TIME \"`date +%T`\" >> .ver
+-	@echo \#define LINUX_COMPILE_BY \"`whoami`\" >> .ver
+-	@echo \#define LINUX_COMPILE_HOST \"`hostname`\" >> .ver
++	@echo \#define LINUX_COMPILE_BY \"psxlinux\" >> .ver
++	@echo \#define LINUX_COMPILE_HOST \"runix\" >> .ver
+ 	@if [ -x /bin/dnsdomainname ]; then \
+-	   echo \#define LINUX_COMPILE_DOMAIN \"`dnsdomainname`\"; \
++	   echo \#define LINUX_COMPILE_DOMAIN \"\"; \
+ 	 elif [ -x /bin/domainname ]; then \
+-	   echo \#define LINUX_COMPILE_DOMAIN \"`domainname`\"; \
++	   echo \#define LINUX_COMPILE_DOMAIN \"\"; \
+ 	 else \
+ 	   echo \#define LINUX_COMPILE_DOMAIN ; \
+ 	 fi >> .ver

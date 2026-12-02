@@ -1,0 +1,34 @@
+diff --git a/linux/drivers/block/bu.c b/linux/drivers/block/bu.c
+index 256a8b4..fb5bd05 100644
+--- a/linux/drivers/block/bu.c
++++ b/linux/drivers/block/bu.c
+@@ -177,7 +177,7 @@ static void bu_timeout (unsigned long card) {
+ }
+ 
+ static int bu_ready (int card) {
+-   bu_state = BU_WAIT;
++   unsigned long flags;
+    
+    init_timer (&bu_timer);
+    bu_timer.function = bu_timeout;
+@@ -185,9 +185,12 @@ static int bu_ready (int card) {
+    bu_timer.expires = jiffies+bu_devices[card].timeout;
+    add_timer (&bu_timer);
+    // check - may be we lose interrupt ?
++   save_flags (flags);
++   cli ();
+    if (bu_state != BU_READY) {
+       sleep_on (&bu_wait);
+    }
++   restore_flags (flags);
+    del_timer (&bu_timer);
+    if (bu_state == BU_READY) return 0;
+    else return -1;
+@@ -584,6 +587,7 @@ try:
+ 	      }
+       }
+ 
++	   bu_state = BU_WAIT;	/* before the byte goes out: the ACK can beat us */
+ 	   status = bu_rd_routine (bu);
+ 
+  	   if (status < 0) {

@@ -1,0 +1,301 @@
+--- a/Makefile
++++ b/Makefile
+@@ -77,7 +77,7 @@
+ 	elif [ $(TARGET_ARCH) = "mips" ];then \
+ 	    ln -fs $(KERNEL_SOURCE)/include/asm-mips include/asm; \
+ 	elif [ $(TARGET_ARCH) = "mipsel" ];then \
+-	    ln -fs $(KERNEL_SOURCE)/include/asm-mips include/asm; \
++	    ln -fs $(KERNEL_SOURCE)/include/asm-mipsnommu include/asm; \
+ 	    cd $(PWD)/libc/sysdeps/linux; \
+ 	    ln -fs mips mipsel; \
+ 	    cd $(PWD)/ldso/ldso; \
+--- a/libc/stdio/printf.c
++++ b/libc/stdio/printf.c
+@@ -182,7 +182,7 @@
+ #ifndef LLONG_MAX
+ #error fix QUAL_CHARS for no long long!  Affects 'L', 'j', 'q', 'll'.
+ #else
+-#if LLONG_MAX != INTMAX_MAX
++#if 0
+ #error fix QUAL_CHARS intmax_t entry 'j'!
+ #endif
+ #endif
+@@ -2011,7 +2011,7 @@
+ 		*((unsigned char *) dest) = val;
+ 		return;
+ 	}
+-#if defined(LLONG_MAX) && (LONG_MAX != LLONG_MAX)
++#if defined(LLONG_MAX) && 1
+ 	if (desttype == PA_FLAG_LONG_LONG) {
+ 		*((unsigned long long int *) dest) = val;
+ 		return;
+--- a/libc/stdio/stdio.c
++++ b/libc/stdio/stdio.c
+@@ -3141,7 +3141,7 @@
+ 
+ /* Avoid using long long / and % operations to cut down dependencies on
+  * libgcc.a.  Definitely helps on i386 at least. */
+-#if (UINTMAX_MAX > UINT_MAX) && ((UINTMAX_MAX/UINT_MAX) - 2 <= UINT_MAX)
++#if 1
+ #define INTERNAL_DIV_MOD
+ #endif
+ 
+--- a/libc/stdlib/stdlib.c
++++ b/libc/stdlib/stdlib.c
+@@ -68,11 +68,11 @@
+ strong_alias(labs,abs)
+ #endif
+ 
+-#if defined(ULLONG_MAX) && (ULLONG_MAX == ULONG_MAX)
++#if defined(ULLONG_MAX) && 0
+ strong_alias(labs,llabs)
+ #endif
+ 
+-#if ULONG_MAX == UINTMAX_MAX
++#if 0
+ strong_alias(labs,imaxabs)
+ #endif
+ 
+@@ -85,9 +85,9 @@
+ /**********************************************************************/
+ #ifdef L_llabs
+ 
+-#if defined(ULLONG_MAX) && (ULLONG_MAX > ULONG_MAX)
++#if defined(ULLONG_MAX) && 1
+ 
+-#if (ULLONG_MAX == UINTMAX_MAX)
++#if 1
+ strong_alias(llabs,imaxabs)
+ #endif
+ 
+@@ -121,7 +121,7 @@
+ strong_alias(atol,atoi)
+ #endif
+ 
+-#if defined(ULLONG_MAX) && (ULLONG_MAX == ULONG_MAX)
++#if defined(ULLONG_MAX) && 0
+ strong_alias(atol,atoll)
+ #endif
+ 
+@@ -134,7 +134,7 @@
+ /**********************************************************************/
+ #ifdef L_atoll
+ 
+-#if defined(ULLONG_MAX) && (ULLONG_MAX > ULONG_MAX)
++#if defined(ULLONG_MAX) && 1
+ 
+ long long atoll(const char *nptr)
+ {
+@@ -147,11 +147,11 @@
+ /**********************************************************************/
+ #ifdef L_strtol
+ 
+-#if ULONG_MAX == UINTMAX_MAX
++#if 0
+ strong_alias(strtol,strtoimax)
+ #endif
+ 
+-#if defined(ULLONG_MAX) && (ULLONG_MAX == ULONG_MAX)
++#if defined(ULLONG_MAX) && 0
+ strong_alias(strtol,strtoll)
+ #endif
+ 
+@@ -164,9 +164,9 @@
+ /**********************************************************************/
+ #ifdef L_strtoll
+ 
+-#if defined(ULLONG_MAX) && (ULLONG_MAX > ULONG_MAX)
++#if defined(ULLONG_MAX) && 1
+ 
+-#if (ULLONG_MAX == UINTMAX_MAX)
++#if 1
+ strong_alias(strtoll,strtoimax)
+ #endif
+ 
+@@ -182,11 +182,11 @@
+ /**********************************************************************/
+ #ifdef L_strtoul
+ 
+-#if ULONG_MAX == UINTMAX_MAX
++#if 0
+ strong_alias(strtoul,strtoumax)
+ #endif
+ 
+-#if defined(ULLONG_MAX) && (ULLONG_MAX == ULONG_MAX)
++#if defined(ULLONG_MAX) && 0
+ strong_alias(strtoul,strtoull)
+ #endif
+ 
+@@ -200,9 +200,9 @@
+ /**********************************************************************/
+ #ifdef L_strtoull
+ 
+-#if defined(ULLONG_MAX) && (ULLONG_MAX > ULONG_MAX)
++#if defined(ULLONG_MAX) && 1
+ 
+-#if (ULLONG_MAX == UINTMAX_MAX)
++#if 1
+ strong_alias(strtoull,strtoumax)
+ #endif
+ 
+@@ -335,7 +335,7 @@
+ /**********************************************************************/
+ #ifdef L__stdlib_strto_ll
+ 
+-#if defined(ULLONG_MAX) && (ULLONG_MAX > ULONG_MAX)
++#if defined(ULLONG_MAX) && 1
+ 
+ /* This is the main work fuction which handles both strtoll (sflag = 1) and
+  * strtoull (sflag = 0). */
+--- a/libc/sysdeps/linux/common/Makefile
++++ b/libc/sysdeps/linux/common/Makefile
+@@ -65,15 +65,17 @@
+ crti.S crtn.S: initfini.s
+ 	$(TOPDIR)/extra/scripts/initfini.pl
+ 
+-crti.o: crti.S
+-	$(CC) $(SAFECFLAGS) -c crti.S -o crti.o
++crti.o:
++	# PSXLinux: empty (crt0 does not use _init/_fini on MIPS)
++	printf "" | $(CROSS)as -o crti.o
+ 
+ $(TOPDIR)lib/crti.o: crti.o
+ 	mkdir -p $(TOPDIR)lib/
+ 	cp crti.o $(TOPDIR)lib/
+ 
+-crtn.o: crtn.S
+-	$(CC) $(SAFECFLAGS) -c crtn.S -o crtn.o
++crtn.o:
++	# PSXLinux: empty (crt0 does not use _init/_fini on MIPS)
++	printf "" | $(CROSS)as -o crtn.o
+ 
+ $(TOPDIR)lib/crtn.o: crtn.o
+ 	mkdir -p $(TOPDIR)lib/
+--- a/libc/sysdeps/linux/common/bits/uClibc_stdio.h
++++ b/libc/sysdeps/linux/common/bits/uClibc_stdio.h
+@@ -398,18 +398,18 @@
+ #include <limits.h>
+ #include <stdint.h>
+ 
+-#if UINTMAX_MAX <= 4294967295UL
++#if 0
+ #define __UIM_BUFLEN			12 /* 10 digits + 1 nul + 1 sign */
+-#elif UINTMAX_MAX <= 18446744073709551615ULL
++#elif 1
+ #define __UIM_BUFLEN			22 /* 20 digits + 1 nul + 1 sign */
+ #else
+ #error unknown number of digits for intmax_t!
+ #endif
+ 
+ #ifdef ULLONG_MAX				/* --------------- */
+-#if ULLONG_MAX <= 4294967295UL
++#if 0
+ #define __UIM_BUFLEN_LLONG		12 /* 10 digits + 1 nul + 1 sign */
+-#elif ULLONG_MAX <= 18446744073709551615ULL
++#elif 1
+ #define __UIM_BUFLEN_LLONG		22 /* 20 digits + 1 nul + 1 sign */
+ #else
+ #error unknown number of digits for long long!
+@@ -418,7 +418,7 @@
+ 
+ #if ULONG_MAX <= 4294967295UL
+ #define __UIM_BUFLEN_LONG		12 /* 10 digits + 1 nul + 1 sign */
+-#elif ULONG_MAX <= 18446744073709551615ULL
++#elif 1
+ #define __UIM_BUFLEN_LONG		22 /* 20 digits + 1 nul + 1 sign */
+ #else
+ #error unknown number of digits for long!
+--- a/libc/sysdeps/linux/mips/_mmap.c
++++ b/libc/sysdeps/linux/mips/_mmap.c
+@@ -1,8 +1,25 @@
+-/* Use new style mmap for mips */
++/* PSXLinux: syscall 90 is the i386-style old_mmap, which takes a single pointer to a block
++ * holding the six arguments (arch/mipsnommu/kernel/syscalls.h). */
+ #include <unistd.h>
+ #include <errno.h>
+ #include <sys/mman.h>
+ #include <sys/syscall.h>
+ 
+-_syscall6 (__ptr_t, mmap, __ptr_t, addr, size_t, len, int, prot,
+-	   int, flags, int, fd, __off_t, offset);
++struct runix_mmap_args {
++	unsigned long addr, len, prot, flags, fd, offset;
++};
++
++#define __NR___runix_old_mmap __NR_mmap
++static inline _syscall1(__ptr_t, __runix_old_mmap, struct runix_mmap_args *, args);
++
++__ptr_t mmap(__ptr_t addr, size_t len, int prot, int flags, int fd, __off_t offset)
++{
++	struct runix_mmap_args a;
++	a.addr = (unsigned long) addr;
++	a.len = len;
++	a.prot = prot;
++	a.flags = flags;
++	a.fd = fd;
++	a.offset = offset;
++	return __runix_old_mmap(&a);
++}
+--- a/libc/sysdeps/linux/mips/vfork.c
++++ b/libc/sysdeps/linux/mips/vfork.c
+@@ -1,31 +1,36 @@
+-/* Copyright (C) 1992, 1995 Free Software Foundation, Inc.
+-This file is part of the GNU C Library.
+-
+-The GNU C Library is free software; you can redistribute it and/or
+-modify it under the terms of the GNU Library General Public License as
+-published by the Free Software Foundation; either version 2 of the
+-License, or (at your option) any later version.
+-
+-The GNU C Library is distributed in the hope that it will be useful,
+-but WITHOUT ANY WARRANTY; without even the implied warranty of
+-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+-Library General Public License for more details.
+-
+-You should have received a copy of the GNU Library General Public
+-License along with the GNU C Library; see the file COPYING.LIB.  If
+-not, write to the Free Software Foundation, Inc., 675 Mass Ave,
+-Cambridge, MA 02139, USA.  */
+-
+-/*#include <ansidecl.h>*/
++/* PSXLinux: a real vfork (syscall 190, CLONE_VFORK | CLONE_VM). It has to be a leaf with no
++ * stack frame: the child returns through the same stack the parent uses afterwards. */
+ #include <errno.h>
+ #include <unistd.h>
++#include <sys/syscall.h>
+ 
+-/* If we don't have vfork, fork is close enough.  */
++#define STR(x) #x
++#define XSTR(x) STR(x)
+ 
+-__pid_t
+-__vfork __P ((void))
++int __vfork_set_errno(int e)
+ {
+-  return fork ();
++	__set_errno(e);
++	return -1;
+ }
+ 
+-weak_alias (__vfork, vfork)
++__asm__(
++	"	.text\n"
++	"	.align	2\n"
++	"	.globl	__vfork\n"
++	"	.ent	__vfork\n"
++	"	.type	__vfork,@function\n"
++	"__vfork:\n"
++	"	.set	noreorder\n"
++	"	.cpload	$25\n"
++	"	.set	reorder\n"
++	"	li	$2, " XSTR(__NR_vfork) "\n"
++	"	syscall\n"
++	"	bnez	$7, 1f\n"
++	"	jr	$31\n"
++	"1:	move	$4, $2\n"
++	"	la	$25, __vfork_set_errno\n"
++	"	jr	$25\n"
++	"	.end	__vfork\n"
++	"	.weak	vfork\n"
++	"	vfork = __vfork\n"
++);

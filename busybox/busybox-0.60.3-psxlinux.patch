@@ -1,0 +1,22 @@
+--- a/init.c
++++ b/init.c
+@@ -44,6 +44,10 @@
+ #include <sys/types.h>
+ #include <sys/wait.h>
+ #include "busybox.h"
++/* PSXLinux: no MMU, no fork; every fork in run() ends in exec or _exit */
++#if defined(__UCLIBC__) && !defined(__UCLIBC_HAS_MMU__)
++#define fork vfork
++#endif
+ #ifdef BB_SYSLOGD
+ # include <sys/syslog.h>
+ #endif
+@@ -680,7 +684,7 @@
+ 		if (wpid > 0 && wpid != pid) {
+ 			continue;
+ 		}
+-		if (wpid == pid)
++		if (wpid == pid || (wpid < 0 && errno == ECHILD))
+ 			break;
+ 	}
+ 	return wpid;

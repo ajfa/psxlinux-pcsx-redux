@@ -1,0 +1,5 @@
+::sysinit:/bin/mount -t proc proc /proc
+::sysinit:/bin/cat /etc/motd
+ttyS0::respawn:/bin/sh
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r
