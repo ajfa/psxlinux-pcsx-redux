@@ -141,3 +141,7 @@ read from `bu.c`.
 
 GPL-3.0-or-later (`LICENSE`), except the kernel and BusyBox patches (GPL-2.0, like the code they
 change) and the uClibc patch (LGPL-2.0-or-later, like uClibc); see `NOTICE.md`.
+
+## AI assistance
+
+Written with the help of Claude (Anthropic).
